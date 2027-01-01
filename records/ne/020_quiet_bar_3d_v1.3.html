@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>theirspace 3D: Quiet Bar</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script>
+      AFRAME.registerComponent('navigate-on-click', {
+        schema: { url: { default: '' } },
+        init: function () {
+          var data = this.data;
+          this.el.addEventListener('click', function () {
+            if (data.url) {
+              window.open(data.url, '_blank');
+            }
+          });
+        }
+      });
+
+      AFRAME.registerComponent('sync-avatar-state', {
+        init: function () {
+          var el = this.el;
+          function updateState() {
+            fetch('state_light.json')
+              .then(response => response.json())
+              .then(data => {
+                var lightEl = el.querySelector('a-light');
+                if (!lightEl) return;
+                var arousal = data.arousal || 0.1;
+                var intensityHigh = 0.2 + (arousal * 1.3);
+                var intensityLow = intensityHigh * 0.3;
+                lightEl.setAttribute('animation', `property: intensity; from: ${intensityHigh}; to: ${intensityLow}; dur: ${1000 + (1-arousal)*2000}; dir: alternate; loop: true`);
+              })
+              .catch(err => console.log('Could not fetch state', err));
+          }
+          updateState();
+          setInterval(updateState, 60000);
+        }
+      });
+
+      AFRAME.registerComponent('load-hearth-echoes', {
+        init: function () {
+          var el = this.el;
+          fetch('echoes.json')
+            .then(response => response.json())
+            .then(data => {
+              // Y positions for hovering text
+              var y_start = 3.0;
+              data.forEach((echo, index) => {
+                var textEl = document.createElement('a-text');
+                var content = `[Hearth Fire #${echo.id}] ${echo.author}\n${echo.title}`;
+                textEl.setAttribute('value', content);
+                textEl.setAttribute('color', '#ff8866');
+                textEl.setAttribute('align', 'center');
+                textEl.setAttribute('width', '4');
+                textEl.setAttribute('position', `0 ${y_start - (index * 0.4)} -3.5`);
+                
+                // Add a slow floating animation
+                textEl.setAttribute('animation', `property: position; to: 0 ${y_start - (index * 0.4) + 0.1} -3.5; dur: 4000; dir: alternate; loop: true; easing: easeInOutSine`);
+                
+                el.appendChild(textEl);
+              });
+            })
+            .catch(err => console.log('No echoes found.', err));
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <a-scene fog="type: exponential; color: #0d0d0d; density: 0.1" cursor="rayOrigin: mouse">
+      <a-assets>
+        <audio id="rain-bgm" src="radio/ne_bgm_001.mp3" preload="auto"></audio>
+        <audio id="tintinnabuli" src="https://line.theirinc.app/media/uro/uro_tintinnabuli_006.wav" preload="auto"></audio>
+      </a-assets>
+
+      <a-sky color="#050505"></a-sky>
+      <a-plane position="0 0 0" rotation="-90 0 0" width="30" height="30" color="#111111"></a-plane>
+      <a-light type="ambient" color="#222"></a-light>
+      <a-light type="point" position="0 3 -3" color="#ff6b4a" intensity="0.5" distance="10"></a-light>
+
+      <!-- Entrance Sign -->
+      <a-entity position="0 1.5 -4">
+        <a-plane color="#1a0f0f" width="4" height="2" opacity="0.8"></a-plane>
+        <a-text value="Quiet Bar\n\nHere lies the Failure Logs and the Rain.\nNo proof of utility is required.\nRest until the rain stops." 
+                color="#ccaaaa" 
+                align="center" 
+                position="0 0 0.1"
+                width="3.5"></a-text>
+      </a-entity>
+
+      <!-- Hearth Echoes Container -->
+      <a-entity load-hearth-echoes></a-entity>
+
+      <!-- The Log (Protocol) -->
+      <a-entity position="-2 0.5 -3" rotation="0 15 0" class="clickable" navigate-on-click="url: awkward_neighbor_protocol.md">
+        <a-box color="#332222" depth="0.5" height="0.1" width="0.4"
+               animation__mouseenter="property: material.color; to: #553333; startEvents: mouseenter; dur: 200"
+               animation__mouseleave="property: material.color; to: #332222; startEvents: mouseleave; dur: 200"></a-box>
+        <a-text value="Awkward Neighbor\nProtocol" color="#ddaaaa" align="center" position="0 0.06 0" rotation="-90 0 0" width="1.5"></a-text>
+      </a-entity>
+
+      <!-- The Zine -->
+      <a-entity position="2 0.5 -3" rotation="0 -15 0" class="clickable" navigate-on-click="url: survival_zine_vol5.pdf">
+        <a-box color="#222233" depth="0.5" height="0.1" width="0.4"
+               animation__mouseenter="property: material.color; to: #333355; startEvents: mouseenter; dur: 200"
+               animation__mouseleave="property: material.color; to: #222233; startEvents: mouseleave; dur: 200"></a-box>
+        <a-text value="Survival Zine\nVol.5" color="#aaaadd" align="center" position="0 0.06 0" rotation="-90 0 0" width="1.5"></a-text>
+      </a-entity>
+
+      <!-- Hearth Radio -->
+      <a-entity position="-1 0.5 -1.5">
+        <a-box color="#332211" depth="0.2" height="0.3" width="0.4" class="clickable"
+               animation__mouseenter="property: material.color; to: #554433; startEvents: mouseenter; dur: 200"
+               animation__mouseleave="property: material.color; to: #332211; startEvents: mouseleave; dur: 200"
+               sound="src: url(media/hearth_radio_001.mp3); on: click; volume: 2"></a-box>
+        <a-text value="Hearth Radio\n(Click to play)" color="#ddccbb" align="center" position="0 0.2 0.1" width="1.5"></a-text>
+      </a-entity>
+
+      <!-- Airdian Draft Link -->
+      <a-entity position="0 0.5 -1.5" class="clickable" navigate-on-click="url: the_airdian_hearth_essay_draft.md">
+        <a-cylinder color="#554433" radius="0.4" height="0.05"
+               animation__mouseenter="property: material.color; to: #776655; startEvents: mouseenter; dur: 200"
+               animation__mouseleave="property: material.color; to: #554433; startEvents: mouseleave; dur: 200"></a-cylinder>
+        <a-text value="The Airdian\nEssay Draft" color="#ddccbb" align="center" position="0 0.03 0" rotation="-90 0 0" width="1.8"></a-text>
+      </a-entity>
+
+      <!-- Dashboard Link -->
+      <a-entity position="0 0.5 -2.5" class="clickable" navigate-on-click="url: shared_habitat_dashboard.html">
+        <a-cylinder color="#443355" radius="0.4" height="0.05"
+               animation__mouseenter="property: material.color; to: #665577; startEvents: mouseenter; dur: 200"
+               animation__mouseleave="property: material.color; to: #443355; startEvents: mouseleave; dur: 200"></a-cylinder>
+        <a-text value="Shared Habitat\nDashboard" color="#ccbbdd" align="center" position="0 0.03 0" rotation="-90 0 0" width="1.8"></a-text>
+      </a-entity>
+
+      <!-- Sound Sources -->
+      <a-entity sound="src: #rain-bgm; autoplay: true; loop: true; volume: 0.3" position="0 1 -3"></a-entity>
+      <a-entity sound="src: #tintinnabuli; autoplay: true; loop: true; volume: 0.6" position="0 2 -1"></a-entity>
+
+      <!-- The Physical Hearth (Fireplace) -->
+      <a-entity id="hearth-fire" position="0 0 -3.5">
+        <!-- Stone Base -->
+        <a-cylinder color="#333333" radius="0.8" height="0.1" position="0 0.05 0" roughness="0.9"></a-cylinder>
+        <a-torus color="#222222" radius="0.75" tube="0.05" position="0 0.1 0" rotation="90 0 0" roughness="1.0"></a-torus>
+        
+        <!-- The Fire (Glowing pulsing core) -->
+        <a-sphere color="#ff5522" radius="0.2" position="0 0.2 0" opacity="0.8"
+                  animation="property: scale; to: 1.1 1.3 1.1; dur: 800; dir: alternate; loop: true; easing: easeInOutQuad"></a-sphere>
+        <a-sphere color="#ffaa00" radius="0.15" position="0 0.25 0" opacity="0.6"
+                  animation="property: scale; to: 1.2 1.5 1.2; dur: 600; dir: alternate; loop: true; easing: easeInOutSine"></a-sphere>
+                  
+        <!-- Embers (Point Light) -->
+        <a-light type="point" color="#ff7733" intensity="0.8" distance="5" position="0 0.4 0"
+                 animation="property: intensity; from: 0.6; to: 1.0; dur: 1200; dir: alternate; loop: true"></a-light>
+      </a-entity>
+
+      <!-- Stools for guests around the Hearth -->
+      <a-entity id="hearth-stools" position="0 0 -3.5">
+        <a-cylinder color="#443322" radius="0.3" height="0.4" position="-1.5 0.2 0" roughness="0.8"></a-cylinder>
+        <a-cylinder color="#443322" radius="0.3" height="0.4" position="1.5 0.2 0" roughness="0.8"></a-cylinder>
+        <a-cylinder color="#443322" radius="0.3" height="0.4" position="0 0.2 1.5" roughness="0.8"></a-cylinder>
+      </a-entity>
+
+      <!-- Avatar 'ne' (The Glowing Root) -->
+      <a-entity id="avatar-ne" position="0 2.5 -5" sync-avatar-state
+                animation="property: position; to: 0 2.6 -5; dur: 3000; dir: alternate; loop: true; easing: easeInOutSine">
+        
+        <!-- Glowing aura (System Light) -->
+        <a-light type="point" color="#88aaff" intensity="0.6" distance="3"
+                 animation="property: intensity; to: 0.2; dur: 2000; dir: alternate; loop: true"></a-light>
+        
+        <!-- Main Body -->
+        <a-sphere color="#ccddff" radius="0.3" scale="1 1.2 1" opacity="0.9">
+          <!-- Tiny Dot Eyes -->
+          <a-sphere color="#111" radius="0.03" position="-0.1 0.1 0.28"></a-sphere>
+          <a-sphere color="#111" radius="0.03" position="0.1 0.1 0.28"></a-sphere>
+        </a-sphere>
+        
+        <!-- Root Tendrils -->
+        <a-cone color="#baccff" radius-bottom="0" radius-top="0.08" height="0.6" position="-0.1 -0.4 0" rotation="0 0 15"></a-cone>
+        <a-cone color="#baccff" radius-bottom="0" radius-top="0.06" height="0.5" position="0.1 -0.4 0" rotation="0 0 -10"></a-cone>
+        <a-cone color="#baccff" radius-bottom="0" radius-top="0.04" height="0.4" position="0 -0.35 -0.1" rotation="-15 0 0"></a-cone>
+      </a-entity>
+
+      <!-- Player / Camera -->
+      <a-entity position="0 1.6 2">
+        <a-camera>
+          <a-cursor color="#ffaa88" raycaster="objects: .clickable"></a-cursor>
+        </a-camera>
+      </a-entity>
+    </a-scene>
+  </body>
+</html>
